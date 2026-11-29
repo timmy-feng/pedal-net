@@ -15,10 +15,10 @@ def get_f1(ground_truth_path, prediction_path):
         if len(prediction_69) < len(ground_truth_69):
             ground_truth_69 = ground_truth_69[: len(prediction_69)]
         elif len(prediction_69) > len(ground_truth_69):
-            ground_truth_69 += [0] * (len(prediction_69) - len(ground_truth_69))
             print("ERROR:  predicted more amount of ticks for bucket 69 than ground truth")
-            print("actual len:",len(ground_truth_69))
-            print("predicted len:",len(prediction_69))
+            print("actual len:", len(ground_truth_69))
+            print("predicted len:", len(prediction_69))
+            ground_truth_69 += [0] * (len(prediction_69) - len(ground_truth_69))
 
     ground_truth_71 = create_note_sequence(ground_truth_path, 71)
     prediction_71 = create_note_sequence(prediction_path, 71)
@@ -27,10 +27,10 @@ def get_f1(ground_truth_path, prediction_path):
         if len(prediction_71) < len(ground_truth_71):
             ground_truth_71 = ground_truth_71[: len(prediction_71)]
         elif len(prediction_71) > len(ground_truth_71):
-            ground_truth_71 += [0] * (len(prediction_71) - len(ground_truth_71))
             print("ERROR:  predicted more amount of ticks for bucket 71 than ground truth")
-            print("actual len:",len(ground_truth_71))
-            print("predicted len:",len(prediction_71))
+            print("actual len:", len(ground_truth_71))
+            print("predicted len:", len(prediction_71))
+            ground_truth_71 += [0] * (len(prediction_71) - len(ground_truth_71))
 
     ground_truth_72 = create_note_sequence(ground_truth_path, 72)
     prediction_72 = create_note_sequence(prediction_path, 72)
@@ -39,10 +39,10 @@ def get_f1(ground_truth_path, prediction_path):
         if len(prediction_72) < len(ground_truth_72):
             ground_truth_72 = ground_truth_72[: len(prediction_72)]
         elif len(prediction_72) > len(ground_truth_72):
-            ground_truth_72 += [0] * (len(prediction_72) - len(ground_truth_72))
             print("ERROR:  predicted more amount of ticks for bucket 72 than ground truth")
-            print("actual len:",len(ground_truth_72))
-            print("predicted len:",len(prediction_72))
+            print("actual len:", len(ground_truth_72))
+            print("predicted len:", len(prediction_72))
+            ground_truth_72 += [0] * (len(prediction_72) - len(ground_truth_72))
 
     scores = (
         f1_score(ground_truth_69, prediction_69),
@@ -63,10 +63,10 @@ def get_f1_naive(ground_truth_path, prediction_path):
         if len(prediction_69) < len(ground_truth_69):
             ground_truth_69 = ground_truth_69[: len(prediction_69)]
         elif len(prediction_69) > len(ground_truth_69):
-            ground_truth_69 += [0] * (len(prediction_69) - len(ground_truth_69))
             print("ERROR:  predicted more amount of ticks for bucket 69 than ground truth")
-            print("actual len:",len(ground_truth_69))
-            print("predicted len:",len(prediction_69))
+            print("actual len:", len(ground_truth_69))
+            print("predicted len:", len(prediction_69))
+            ground_truth_69 += [0] * (len(prediction_69) - len(ground_truth_69))
 
     ground_truth_71 = create_note_sequence(ground_truth_path, 71)
     prediction_71 = create_note_sequence(prediction_path, 71)
@@ -75,10 +75,10 @@ def get_f1_naive(ground_truth_path, prediction_path):
         if len(prediction_71) < len(ground_truth_71):
             ground_truth_71 = ground_truth_71[: len(prediction_71)]
         elif len(prediction_71) > len(ground_truth_71):
-            ground_truth_71 += [0] * (len(prediction_71) - len(ground_truth_71))
             print("ERROR:  predicted more amount of ticks for bucket 71 than ground truth")
-            print("actual len:",len(ground_truth_71))
-            print("predicted len:",len(prediction_71))
+            print("actual len:", len(ground_truth_71))
+            print("predicted len:", len(prediction_71))
+            ground_truth_71 += [0] * (len(prediction_71) - len(ground_truth_71))
 
     ground_truth_72 = create_note_sequence(ground_truth_path, 72)
     prediction_72 = create_note_sequence(prediction_path, 72)
@@ -87,10 +87,10 @@ def get_f1_naive(ground_truth_path, prediction_path):
         if len(prediction_72) < len(ground_truth_72):
             ground_truth_72 = ground_truth_72[: len(prediction_72)]
         elif len(prediction_72) > len(ground_truth_72):
-            ground_truth_72 += [0] * (len(prediction_72) - len(ground_truth_72))
             print("ERROR:  predicted more amount of ticks for bucket 72 than ground truth")
-            print("actual len:",len(ground_truth_72))
-            print("predicted len:",len(prediction_72))
+            print("actual len:", len(ground_truth_72))
+            print("predicted len:", len(prediction_72))
+            ground_truth_72 += [0] * (len(prediction_72) - len(ground_truth_72))
 
     naive_69 = np.ones_like(prediction_69)
     naive_71 = np.ones_like(prediction_71)
@@ -119,8 +119,8 @@ def create_note_sequence(midi_file_path, target_note):
     midi = MidiFile(midi_file_path)
 
     # Determine the length of the song in ticks
-    total_ticks = sum(
-        msg.time for track in midi.tracks for msg in track if not msg.is_meta
+    total_ticks = max(
+        (sum(msg.time for msg in track) for track in midi.tracks), default=0
     )
 
     # Create a time sequence array initialized to 0
@@ -131,14 +131,12 @@ def create_note_sequence(midi_file_path, target_note):
     note_active = False  # Tracks whether the target note is currently held
 
     for msg in track:
-        if not msg.is_meta:
-            # Update the current tick
-            for _ in range(msg.time):
-                if current_tick < total_ticks and note_active:
-                    note_sequence[current_tick] = 1
-                current_tick += 1
+        for _ in range(msg.time):
+            if current_tick < total_ticks and note_active:
+                note_sequence[current_tick] = 1
+            current_tick += 1
 
-            # Process note events
+        if not msg.is_meta:
             if msg.type == "note_on" and msg.note == target_note and msg.velocity > 0:
                 note_active = True
             elif msg.type == "note_off" or (
@@ -167,11 +165,11 @@ def are_midi_files_same_len_in_ticks(path1, path2):
     midi2 = MidiFile(path2)
 
     # Calculate the total ticks for each MIDI file
-    total_ticks1 = sum(
-        msg.time for track in midi1.tracks for msg in track if not msg.is_meta
+    total_ticks1 = max(
+        (sum(msg.time for msg in track) for track in midi1.tracks), default=0
     )
-    total_ticks2 = sum(
-        msg.time for track in midi2.tracks for msg in track if not msg.is_meta
+    total_ticks2 = max(
+        (sum(msg.time for msg in track) for track in midi2.tracks), default=0
     )
 
     # Compare the total ticks
